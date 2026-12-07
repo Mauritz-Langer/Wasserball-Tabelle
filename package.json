@@ -21,7 +21,7 @@
     "crypto": false
   },
   "dependencies": {
-    "@amplitude/unified": "^1.2.9",
+    "@amplitude/unified": "^1.3.1",
     "@angular/cdk": "^22.3.2",
     "@angular/common": "^22.2.6",
     "@angular/compiler": "^22.2.6",
