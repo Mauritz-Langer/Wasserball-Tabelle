@@ -42,7 +42,7 @@
     "@angular/cli": "^22.2.7",
     "@angular/compiler-cli": "^22.2.6",
     "@types/sql.js": "^1.16.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "better-sqlite3": "^13.2.0",
     "fs-extra": "^11.4.1",
     "jsdom": "^31.0.1",
