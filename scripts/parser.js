@@ -339,6 +339,38 @@ function parseStatistics(doc) {
     };
 }
 
+// DSV renamed the element ids of Game.aspx in December 2026 (e.g.
+// `ContentSection__whiteLabel` -> `WhiteSpan`). Rename them back so the parser
+// reads both the current and the old markup. Mirrors legacyGameId() in
+// src/app/services/game-details/game-details.service.ts.
+const REPEATER_FIELDS = {
+    TimeResult: 'time', Period: 'period', Player: 'player', EventKey: 'eventkey',
+    Goals: 'goals', Home: 'home', Guest: 'guest'
+};
+const SPECIAL_IDS = {
+    scoreboard_data: 'ContentSection_scoreboard_data',
+    stats_home: 'ContentSection_stats_home',
+    stats_guest: 'ContentSection_stats_guest',
+    StatsHomeSpan: 'ContentSection__stats_homeLabel',
+    StatsGuestSpan: 'ContentSection__stats_guestLabel',
+    VideoLink: 'ContentSection__videolinkHyperLink',
+    ProtocolButton: 'ContentSection__protocolLinkButton',
+    GoogleLink: 'ContentSection__googleHyperLink'
+};
+function legacyGameId(id) {
+    if (SPECIAL_IDS[id]) return SPECIAL_IDS[id];
+    const rep = id.match(/^_gameRepeater_(\w+?)Span_(\d+)$/);
+    if (rep) return REPEATER_FIELDS[rep[1]] ? `ContentSection__gameRepeater__${REPEATER_FIELDS[rep[1]]}Label_${rep[2]}` : null;
+    const span = id.match(/^([A-Za-z0-9]+)Span$/);
+    return span ? `ContentSection__${span[1].toLowerCase()}Label` : null;
+}
+function useLegacyIds(doc) {
+    for (const el of Array.from(doc.querySelectorAll('[id]'))) {
+        const legacy = legacyGameId(el.id);
+        if (legacy && !doc.getElementById(legacy)) el.id = legacy;
+    }
+}
+
 function parseHtmlToGameDetails(html) {
     // Basic cleanup
     html = html.replace(/<nobr>/g, '')
@@ -353,6 +385,7 @@ function parseHtmlToGameDetails(html) {
         console.error("Error parsing Game Details HTML:", e);
         return null;
     }
+    useLegacyIds(doc);
 
     const { homeLogoUrl, guestLogoUrl, homeName, guestName } = extractLogosAndNamesFromHeader(doc);
 

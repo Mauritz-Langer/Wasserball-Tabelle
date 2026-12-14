@@ -15,6 +15,45 @@ import {
   Venue
 } from '../../models/game-details';
 
+/** Event columns of the new `_gameRepeater_<Name>Span_<i>` ids → legacy label names. */
+const REPEATER_FIELDS: Record<string, string> = {
+  TimeResult: 'time', Period: 'period', Player: 'player', EventKey: 'eventkey',
+  Goals: 'goals', Home: 'home', Guest: 'guest'
+};
+
+/** New ids without the generic `<Name>Span` → `ContentSection__<name>Label` pattern. */
+const SPECIAL_IDS: Record<string, string> = {
+  scoreboard_data: 'ContentSection_scoreboard_data',
+  stats_home: 'ContentSection_stats_home',
+  stats_guest: 'ContentSection_stats_guest',
+  StatsHomeSpan: 'ContentSection__stats_homeLabel',
+  StatsGuestSpan: 'ContentSection__stats_guestLabel',
+  VideoLink: 'ContentSection__videolinkHyperLink',
+  ProtocolButton: 'ContentSection__protocolLinkButton',
+  GoogleLink: 'ContentSection__googleHyperLink'
+};
+
+/** The legacy (pre-Dec-2026) id for an element id of the current DSV game page. */
+export function legacyGameId(id: string): string | null {
+  if (SPECIAL_IDS[id]) return SPECIAL_IDS[id];
+  const rep = id.match(/^_gameRepeater_(\w+?)Span_(\d+)$/);
+  if (rep) return REPEATER_FIELDS[rep[1]] ? `ContentSection__gameRepeater__${REPEATER_FIELDS[rep[1]]}Label_${rep[2]}` : null;
+  const span = id.match(/^([A-Za-z0-9]+)Span$/);
+  return span ? `ContentSection__${span[1].toLowerCase()}Label` : null;
+}
+
+/**
+ * DSV renamed the element ids of Game.aspx in December 2026 (e.g.
+ * `ContentSection__whiteLabel` → `WhiteSpan`). Rename them back so the parser
+ * reads both the current and the old markup.
+ */
+function useLegacyIds(doc: Document): void {
+  for (const el of Array.from(doc.querySelectorAll('[id]'))) {
+    const legacy = legacyGameId(el.id);
+    if (legacy && !doc.getElementById(legacy)) el.id = legacy;
+  }
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -53,6 +92,7 @@ export class GameDetailsService {
       console.error('Error parsing HTML:', error);
       throw error;
     }
+    useLegacyIds(doc);
 
     // Extrahiere alle Daten
     const gameId = this.getTextContent(doc, 'ContentSection__gameidLabel');
