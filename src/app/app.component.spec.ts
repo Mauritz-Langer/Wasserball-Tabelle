@@ -21,7 +21,6 @@ describe('AppComponent', () => {
         localStorage.removeItem('analytics-consent');
         localStorage.removeItem('app-theme');
         tracking = {
-            init: vi.fn().mockName("TrackingService.init"),
             track: vi.fn().mockName("TrackingService.track")
         } as unknown as MockedObject<TrackingService>;
         ticker = new TickerStub();
@@ -50,12 +49,10 @@ describe('AppComponent', () => {
         expect(labels).toEqual(['Start', 'Ligen', 'Live', 'Statistik']);
     });
 
-    it('does not track before consent and starts tracking on accept', () => {
-        expect(tracking.init).not.toHaveBeenCalled();
+    it('shows the consent banner until the user accepts', () => {
         expect(fixture.nativeElement.querySelector('.consent-banner')).toBeTruthy();
         component.acceptConsent();
         fixture.detectChanges();
-        expect(tracking.init).toHaveBeenCalled();
         expect(TestBed.inject(ConsentService).decision()).toBe('granted');
         expect(fixture.nativeElement.querySelector('.consent-banner')).toBeNull();
     });
@@ -63,7 +60,6 @@ describe('AppComponent', () => {
     it('remembers a declined consent', () => {
         component.declineConsent();
         expect(TestBed.inject(ConsentService).decision()).toBe('denied');
-        expect(tracking.init).not.toHaveBeenCalled();
     });
 
     it('marks archive seasons and leads back to the live season', () => {

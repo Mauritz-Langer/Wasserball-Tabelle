@@ -5,8 +5,8 @@ export type ConsentDecision = 'granted' | 'denied';
 const STORAGE_KEY = 'analytics-consent';
 
 /**
- * Stores the user's analytics/tracking consent (GDPR). Amplitude is only
- * initialised after explicit consent — see AppComponent.
+ * Stores the user's analytics/tracking consent (GDPR). PostHog is only
+ * loaded after explicit consent — see TrackingService.
  */
 @Injectable({ providedIn: 'root' })
 export class ConsentService {

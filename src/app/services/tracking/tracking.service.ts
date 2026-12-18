@@ -1,43 +1,67 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, InjectionToken, effect, inject } from '@angular/core';
+import type { PostHog } from 'posthog-js';
 import { ConsentService } from '../consent/consent.service';
 
-const AMPLITUDE_API_KEY = '106978c8b7e8e15d1a519bf6fda3175d';
+/** Public project key of the PostHog project "Wasserball Live" (EU). Safe to ship in client code. */
+const POSTHOG_KEY = 'phc_mYpm5Jp7qQucwSxiap3d59PWToajof4PFM6BUnhESD2d';
+const POSTHOG_HOST = 'https://eu.i.posthog.com';
 
-type Amplitude = typeof import('@amplitude/unified');
+/** Loads the PostHog SDK on demand (replaceable in tests). */
+export const POSTHOG_LOADER = new InjectionToken<() => Promise<PostHog>>('POSTHOG_LOADER', {
+    providedIn: 'root',
+    factory: () => () => import('posthog-js').then(m => m.default)
+});
 
 /**
- * Central wrapper around Amplitude. All tracking goes through here so it can be
- * gated on the user's consent (GDPR): events are dropped unless the user has
+ * Central wrapper around PostHog. All tracking goes through here so it is
+ * gated on the user's consent (GDPR): nothing is sent unless the user has
  * explicitly opted in.
  *
- * The SDK is loaded on demand — visitors who decline (or have not decided yet)
- * never download it.
+ * The service follows the consent signal itself, so granting or revoking it
+ * anywhere (banner or privacy page) takes effect at once. The SDK is loaded on
+ * demand — visitors who decline (or have not decided yet) never download it.
  */
 @Injectable({ providedIn: 'root' })
 export class TrackingService {
     private consent = inject(ConsentService);
-    private sdk: Promise<Amplitude | null> | null = null;
+    private load = inject(POSTHOG_LOADER);
+    private sdk: Promise<PostHog | null> | null = null;
 
-    /** Initialise Amplitude. Only call after consent has been granted. */
-    init(): void {
-        if (this.sdk) return;
-        this.sdk = import('@amplitude/unified')
-            .then(amplitude => {
-                amplitude.initAll(AMPLITUDE_API_KEY, {
-                    analytics: { autocapture: true },
-                    sessionReplay: { sampleRate: 0.1 }
+    constructor() {
+        effect(() => {
+            if (this.consent.decision() === 'granted') this.enable();
+            else if (this.sdk) this.sdk.then(ph => ph?.opt_out_capturing());
+        });
+    }
+
+    private enable(): void {
+        if (this.sdk) {
+            this.sdk.then(ph => ph?.opt_in_capturing());
+            return;
+        }
+        this.sdk = this.load()
+            .then(posthog => {
+                posthog.init(POSTHOG_KEY, {
+                    api_host: POSTHOG_HOST,
+                    // Angular routes on the client: count a pageview per route change.
+                    capture_pageview: 'history_change',
+                    capture_pageleave: true,
+                    // Anonymous visitors only: no person profiles are created.
+                    person_profiles: 'identified_only',
+                    disable_session_recording: true
                 });
-                return amplitude;
+                return posthog;
             })
             .catch(e => {
                 console.warn('Analytics konnte nicht geladen werden:', e);
+                this.sdk = null;
                 return null;
             });
     }
 
-    /** Track an event — no-op unless the user consented and the SDK is ready. */
-    track(event: string, props?: Record<string, any>): void {
+    /** Track an event — no-op unless the user consented. */
+    track(event: string, props?: Record<string, unknown>): void {
         if (!this.consent.hasConsent || !this.sdk) return;
-        this.sdk.then(amplitude => amplitude?.track(event, props));
+        this.sdk.then(ph => ph?.capture(event, props));
     }
 }

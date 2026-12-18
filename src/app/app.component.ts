@@ -67,10 +67,6 @@ export class AppComponent implements OnInit {
   readonly offline = signal(typeof navigator !== 'undefined' && navigator.onLine === false);
 
   constructor() {
-    // GDPR: only initialise tracking after the user has explicitly consented.
-    if (this.consentService.hasConsent) {
-      this.tracking.init();
-    }
     // Offer installation from our own menu instead of the browser's banner.
     window.addEventListener('beforeinstallprompt', (e: Event) => {
       e.preventDefault();
@@ -88,7 +84,6 @@ export class AppComponent implements OnInit {
 
   acceptConsent(): void {
     this.consentService.accept();
-    this.tracking.init();
   }
 
   declineConsent(): void {
