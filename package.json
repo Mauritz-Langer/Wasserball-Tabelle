@@ -31,7 +31,7 @@
     "@angular/router": "^22.2.6",
     "@angular/service-worker": "^22.2.6",
     "html2canvas": "^1.4.1",
-    "posthog-js": "^1.467.0",
+    "posthog-js": "^1.467.13",
     "rxjs": "^7.8.2",
     "sql.js": "^1.17.0",
     "tslib": "^2.9.1",
