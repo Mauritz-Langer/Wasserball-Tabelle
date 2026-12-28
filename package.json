@@ -45,7 +45,7 @@
     "axios": "^1.22.0",
     "better-sqlite3": "^13.2.0",
     "fs-extra": "^11.4.1",
-    "jsdom": "^31.2.0",
+    "jsdom": "^31.3.0",
     "typescript": "6.0.3",
     "vitest": "^5.1.2"
   },
